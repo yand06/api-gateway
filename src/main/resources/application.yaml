@@ -24,6 +24,41 @@ spring:
               predicates:
                 - Path=/api/v1/purchasing/**
 
+            - id: auth-api-docs
+              uri: http://localhost:8081
+              predicates:
+                - Path=/v3/api-docs/auth
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: vendor-api-docs
+              uri: http://localhost:8082
+              predicates:
+                - Path=/v3/api-docs/vendor
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: purchasing-api-docs
+              uri: http://localhost:8083
+              predicates:
+                - Path=/v3/api-docs/purchasing
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: notification-api-docs
+              uri: http://localhost:8084
+              predicates:
+                - Path=/v3/api-docs/notification
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: logger-api-docs
+              uri: http://localhost:8686
+              predicates:
+                - Path=/v3/api-docs/logger
+              filters:
+                - SetPath=/v3/api-docs
+
 server:
   port: 8080
 
@@ -38,3 +73,21 @@ management:
   tracing:
     sampling:
       probability: 1.0
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /swagger-ui.html
+    urls:
+      - name: auth-service
+        url: /v3/api-docs/auth
+      - name: vendor-service
+        url: /v3/api-docs/vendor
+      - name: purchasing-service
+        url: /v3/api-docs/purchasing
+      - name: notification-service
+        url: /v3/api-docs/notification
+      - name: logger-service
+        url: /v3/api-docs/logger

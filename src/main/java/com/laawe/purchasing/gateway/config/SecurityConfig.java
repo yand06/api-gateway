@@ -42,6 +42,12 @@ public class SecurityConfig {
                                 BASE_API_URL + REGISTER_API,
                                 BASE_API_URL + REFRESH_TOKEN_API
                         ).permitAll()
+                        .pathMatchers(
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**",
+                                "/webjars/**"
+                        ).permitAll()
                         .anyExchange().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 ->
