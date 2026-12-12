@@ -18,7 +18,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.stream.Collectors;
 
-import static com.laawe.purchasing.gateway.config.constant.AppConstant.*;
+import static com.laawe.purchasing.gateway.constant.AppConstant.*;
 
 @Component
 public class JWTAuthFilter implements GlobalFilter, Ordered {

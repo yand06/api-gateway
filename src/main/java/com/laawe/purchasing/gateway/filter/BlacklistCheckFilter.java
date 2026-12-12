@@ -18,8 +18,8 @@ import reactor.core.publisher.Mono;
 
 import java.text.ParseException;
 
-import static com.laawe.purchasing.gateway.config.constant.AppConstant.BL_PREFIX;
-import static com.laawe.purchasing.gateway.config.constant.AppConstant.HEADER_BEARER;
+import static com.laawe.purchasing.gateway.constant.AppConstant.BL_PREFIX;
+import static com.laawe.purchasing.gateway.constant.AppConstant.HEADER_BEARER;
 
 @Slf4j
 @Component

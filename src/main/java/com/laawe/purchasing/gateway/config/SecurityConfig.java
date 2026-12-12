@@ -18,7 +18,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.util.Arrays;
 import java.util.List;
 
-import static com.laawe.purchasing.gateway.config.constant.AppConstant.*;
+import static com.laawe.purchasing.gateway.constant.AppConstant.*;
 
 @Configuration
 @EnableWebFluxSecurity

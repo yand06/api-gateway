@@ -2,8 +2,8 @@ package com.laawe.purchasing.gateway.config;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.laawe.purchasing.gateway.config.constant.ResponseCode;
-import com.laawe.purchasing.gateway.config.i18n.Translator;
+import com.laawe.purchasing.common.constant.ResponseCode;
+import com.laawe.purchasing.common.i18n.Translator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.buffer.DataBuffer;
@@ -17,7 +17,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.Locale;
 
-import static com.laawe.purchasing.gateway.config.constant.AppConstant.ERROR_STATUS;
+import static com.laawe.purchasing.gateway.constant.AppConstant.ERROR_STATUS;
 
 @Slf4j
 @Component

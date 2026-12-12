@@ -1,8 +1,8 @@
 spring:
   application:
-    name: api-gateway-service
+    name: api-gateway
   messages:
-    basename: language.messages
+    basename: language.messages,messages-common
     encoding: UTF-8
   cloud:
     gateway:
@@ -53,7 +53,7 @@ spring:
                 - SetPath=/v3/api-docs
 
             - id: logger-api-docs
-              uri: http://localhost:8686
+              uri: http://localhost:8086
               predicates:
                 - Path=/v3/api-docs/logger
               filters:

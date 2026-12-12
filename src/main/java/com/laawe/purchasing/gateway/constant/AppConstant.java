@@ -1,4 +1,4 @@
-package com.laawe.purchasing.gateway.config.constant;
+package com.laawe.purchasing.gateway.constant;
 
 public class AppConstant {
 
@@ -12,7 +12,6 @@ public class AppConstant {
     public static final String X_USER_NAME = "X-User-Name";
     public static final String X_USER_ROLES = "X-User-Roles";
 
-    public static final String EMPTY = "";
     public static final String COMMA = ",";
     public static final String USERNAME = "username";
     public static final String USER_ID = "user_id";
@@ -20,7 +19,6 @@ public class AppConstant {
     public static final String ALGORITHM = "HmacSHA256";
     public static final String BL_PREFIX = "BLACKLIST:";
     public static final String HEADER_BEARER = "Bearer ";
-    public static final String SUCCESS_STATUS = "SUCCESS";
     public static final String ERROR_STATUS = "ERROR";
 
     public static final String[] CORS_ALLOWED_ORIGINS = {
