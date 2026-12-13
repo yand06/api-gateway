@@ -4,60 +4,123 @@ spring:
   messages:
     basename: language.messages,messages-common
     encoding: UTF-8
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
   cloud:
     gateway:
       server:
         webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 10s
           routes:
+            - id: auth-public-rate-limited
+              uri: ${AUTH_SERVICE_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/auth/user/login,/api/v1/auth/user/refresh-token
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 10
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@ipKeyResolver}"
+                - name: CircuitBreaker
+                  args:
+                    name: authServiceCB
+                    fallbackUri: forward:/fallback/auth
+
             - id: auth-service
-              uri: http://localhost:8081
+              uri: ${AUTH_SERVICE_URI:http://localhost:8081}
               predicates:
                 - Path=/api/v1/auth/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: authServiceCB
+                    fallbackUri: forward:/fallback/auth
 
             - id: vendor-service
-              uri: http://localhost:8082
+              uri: ${VENDOR_SERVICE_URI:http://localhost:8082}
               predicates:
                 - Path=/api/v1/vendor/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: vendorServiceCB
+                    fallbackUri: forward:/fallback/vendor
 
             - id: purchasing-service
-              uri: http://localhost:8083
+              uri: ${PURCHASING_SERVICE_URI:http://localhost:8083}
               predicates:
                 - Path=/api/v1/purchasing/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: purchasingServiceCB
+                    fallbackUri: forward:/fallback/purchasing
+
+            - id: logger-service
+              uri: ${LOGGER_SERVICE_URI:http://localhost:8086}
+              predicates:
+                - Path=/api/v1/logger/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: loggerServiceCB
+                    fallbackUri: forward:/fallback/logger
 
             - id: auth-api-docs
-              uri: http://localhost:8081
+              uri: ${AUTH_SERVICE_URI:http://localhost:8081}
               predicates:
                 - Path=/v3/api-docs/auth
               filters:
                 - SetPath=/v3/api-docs
 
             - id: vendor-api-docs
-              uri: http://localhost:8082
+              uri: ${VENDOR_SERVICE_URI:http://localhost:8082}
               predicates:
                 - Path=/v3/api-docs/vendor
               filters:
                 - SetPath=/v3/api-docs
 
             - id: purchasing-api-docs
-              uri: http://localhost:8083
+              uri: ${PURCHASING_SERVICE_URI:http://localhost:8083}
               predicates:
                 - Path=/v3/api-docs/purchasing
               filters:
                 - SetPath=/v3/api-docs
 
             - id: notification-api-docs
-              uri: http://localhost:8084
+              uri: ${NOTIFICATION_SERVICE_URI:http://localhost:8084}
               predicates:
                 - Path=/v3/api-docs/notification
               filters:
                 - SetPath=/v3/api-docs
 
             - id: logger-api-docs
-              uri: http://localhost:8086
+              uri: ${LOGGER_SERVICE_URI:http://localhost:8086}
               predicates:
                 - Path=/v3/api-docs/logger
               filters:
                 - SetPath=/v3/api-docs
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 15s
+        permittedNumberOfCallsInHalfOpenState: 3
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 5s
 
 server:
   port: 8080
@@ -65,14 +128,24 @@ server:
 secret:
   key: ${SECRET_KEY}
 
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+
 logging:
   level:
     org.springframework.security: INFO
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
   tracing:
     sampling:
-      probability: 1.0
+      probability: ${TRACING_PROBABILITY:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
 
 springdoc:
   api-docs:
