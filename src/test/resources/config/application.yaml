@@ -1,0 +1,5 @@
+secret:
+  key: test-only-secret-key-0123456789abcdef0123456789abcdef
+
+gateway:
+  shared-secret: test-only-gateway-shared-secret

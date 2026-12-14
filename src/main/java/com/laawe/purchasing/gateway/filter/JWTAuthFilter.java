@@ -1,7 +1,9 @@
 package com.laawe.purchasing.gateway.filter;
 
+import com.laawe.purchasing.common.constant.GatewayHeaders;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
@@ -23,13 +25,20 @@ public class JWTAuthFilter implements GlobalFilter, Ordered {
 
     private static final Logger log = LoggerFactory.getLogger(JWTAuthFilter.class);
 
+    private final String gatewaySharedSecret;
+
+    public JWTAuthFilter(@Value("${gateway.shared-secret:}") String gatewaySharedSecret) {
+        this.gatewaySharedSecret = gatewaySharedSecret;
+    }
+
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         ServerHttpRequest sanitizedRequest = exchange.getRequest().mutate()
                 .headers(headers -> {
-                    headers.remove(X_USER_ID);
-                    headers.remove(X_USER_NAME);
-                    headers.remove(X_USER_ROLES);
+                    headers.remove(GatewayHeaders.USER_ID);
+                    headers.remove(GatewayHeaders.USER_NAME);
+                    headers.remove(GatewayHeaders.USER_ROLES);
+                    headers.remove(GatewayHeaders.GATEWAY_SECRET);
                 })
                 .build();
 
@@ -43,7 +52,7 @@ public class JWTAuthFilter implements GlobalFilter, Ordered {
 
         return cleanExchange.getPrincipal()
                 .cast(Authentication.class)
-                .flatMap(auth -> {
+                .map(auth -> {
                     Jwt jwt = (Jwt) auth.getPrincipal();
 
                     String userId = StringUtils.hasText(jwt.getClaimAsString(USER_ID))
@@ -62,15 +71,19 @@ public class JWTAuthFilter implements GlobalFilter, Ordered {
 
                     ServerHttpRequest authenticatedRequest = cleanExchange.getRequest().mutate()
                             .headers(headers -> {
-                                headers.set(X_USER_ID, userId);
-                                headers.set(X_USER_NAME, username);
-                                headers.set(X_USER_ROLES, roles);
+                                headers.set(GatewayHeaders.USER_ID, userId);
+                                headers.set(GatewayHeaders.USER_NAME, username);
+                                headers.set(GatewayHeaders.USER_ROLES, roles);
+                                if (StringUtils.hasText(gatewaySharedSecret)) {
+                                    headers.set(GatewayHeaders.GATEWAY_SECRET, gatewaySharedSecret);
+                                }
                             })
                             .build();
 
-                    return chain.filter(cleanExchange.mutate().request(authenticatedRequest).build());
+                    return cleanExchange.mutate().request(authenticatedRequest).build();
                 })
-                .switchIfEmpty(chain.filter(cleanExchange));
+                .defaultIfEmpty(cleanExchange)
+                .flatMap(chain::filter);
     }
 
     @Override

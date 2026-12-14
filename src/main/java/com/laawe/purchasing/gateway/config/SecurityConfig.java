@@ -31,6 +31,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 import static com.laawe.purchasing.gateway.constant.AppConstant.*;
@@ -63,12 +64,14 @@ public class SecurityConfig {
                         ).permitAll()
                         .pathMatchers(
                                 "/actuator/health/**",
+                                "/actuator/prometheus",
                                 "/fallback/**",
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**",
                                 "/webjars/**"
                         ).permitAll()
+                        .pathMatchers("/ws/notifications").permitAll()
                         .pathMatchers("/api/v1/logger/**").hasAnyRole("ADMIN", "SUPERUSER")
                         .anyExchange().authenticated()
                 )
@@ -104,7 +107,7 @@ public class SecurityConfig {
             return roleNames.stream()
                     .map(String::trim)
                     .filter(StringUtils::hasText)
-                    .map(role -> role.startsWith("ROLE_") ? role : "ROLE_" + role.toUpperCase())
+                    .map(role -> role.startsWith("ROLE_") ? role : "ROLE_" + role.toUpperCase(Locale.ROOT))
                     .<GrantedAuthority>map(SimpleGrantedAuthority::new)
                     .collect(Collectors.toList());
         });

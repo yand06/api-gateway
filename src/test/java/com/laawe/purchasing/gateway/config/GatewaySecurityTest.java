@@ -25,7 +25,8 @@ import static org.mockito.Mockito.when;
 @AutoConfigureWebTestClient
 @TestPropertySource(properties = {
         "secret.key=ci-test-secret-key-0123456789abcdef0123456789abcdef",
-        "management.tracing.sampling.probability=0.0"
+        "management.tracing.sampling.probability=0.0",
+        "management.prometheus.metrics.export.enabled=true"
 })
 class GatewaySecurityTest {
 
@@ -73,6 +74,22 @@ class GatewaySecurityTest {
                 .header("Authorization", "Bearer " + token)
                 .exchange()
                 .expectStatus().isForbidden();
+    }
+
+    @Test
+    void prometheusEndpointIsPermittedForScraping() {
+        webTestClient.get()
+                .uri("/actuator/prometheus")
+                .exchange()
+                .expectStatus().isOk();
+    }
+
+    @Test
+    void otherActuatorEndpointsStillRequireAuthentication() {
+        webTestClient.get()
+                .uri("/actuator/env")
+                .exchange()
+                .expectStatus().isUnauthorized();
     }
 
     @Test

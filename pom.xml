@@ -23,7 +23,7 @@
         <java.version>21</java.version>
         <spring-cloud.version>2025.0.3</spring-cloud.version>
         <springdoc.version>2.10.1</springdoc.version>
-        <common.version>1.0.1</common.version>
+        <common.version>1.0.2</common.version>
     </properties>
 
     <repositories>
@@ -62,6 +62,10 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
 
         <dependency>
