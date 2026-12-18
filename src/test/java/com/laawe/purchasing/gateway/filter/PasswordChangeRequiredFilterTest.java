@@ -6,7 +6,6 @@ import com.laawe.purchasing.common.i18n.Translator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.http.HttpHeaders;
@@ -15,6 +14,9 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.http.server.reactive.MockServerHttpResponse;
 import org.springframework.mock.web.server.MockServerWebExchange;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -29,7 +31,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@ResourceLock("translator-message-source")
 class PasswordChangeRequiredFilterTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -60,6 +61,11 @@ class PasswordChangeRequiredFilterTest {
     @AfterEach
     void tearDown() {
         Locale.setDefault(originalDefaultLocale);
+    }
+
+    @Test
+    void runsAtOrderZero() {
+        assertEquals(0, filter.getOrder());
     }
 
     @Test
@@ -123,6 +129,59 @@ class PasswordChangeRequiredFilterTest {
     }
 
     @Test
+    void jwtWithoutMustChangePasswordClaimPasses() {
+        ServerWebExchange exchange = authenticatedExchange(
+                MockServerHttpRequest.get("/api/v1/purchasing/orders").build(),
+                baseJwtBuilder().claim("user_id", "user-uuid-123").build(),
+                List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+
+        filter.filter(exchange, chain).block();
+
+        assertEquals(1, invocations.get());
+        assertNull(exchange.getResponse().getStatusCode());
+    }
+
+    @Test
+    void nonBooleanMustChangePasswordClaimIsTreatedAsFlagged() {
+        ServerWebExchange exchange = authenticatedExchange(
+                MockServerHttpRequest.get("/api/v1/purchasing/orders").build(),
+                baseJwtBuilder().claim("must_change_password", "yes").build(),
+                List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+
+        filter.filter(exchange, chain).block();
+
+        assertEquals(HttpStatus.FORBIDDEN, exchange.getResponse().getStatusCode());
+        assertEquals(0, invocations.get());
+    }
+
+    @Test
+    void nonJwtAuthenticatedPrincipalIsBlocked() {
+        Authentication auth = new UsernamePasswordAuthenticationToken(
+                "johndoe", "secret", List.of(new SimpleGrantedAuthority("ROLE_USER")));
+        ServerWebExchange exchange = exchangeWithPrincipal(
+                MockServerHttpRequest.get("/api/v1/purchasing/orders").build(), auth);
+
+        filter.filter(exchange, chain).block();
+
+        assertEquals(HttpStatus.FORBIDDEN, exchange.getResponse().getStatusCode());
+        assertEquals(0, invocations.get());
+    }
+
+    @Test
+    void anonymousPrincipalPassesPublicRoute() {
+        Authentication auth = new AnonymousAuthenticationToken(
+                "anonymous-key", "anonymousUser",
+                List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
+        ServerWebExchange exchange = exchangeWithPrincipal(
+                MockServerHttpRequest.get("/api/v1/auth/user/login").build(), auth);
+
+        filter.filter(exchange, chain).block();
+
+        assertEquals(1, invocations.get());
+        assertNull(exchange.getResponse().getStatusCode());
+    }
+
+    @Test
     void unauthenticatedPublicRoutePasses() {
         ServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/v1/auth/user/login").build());
@@ -149,6 +208,22 @@ class PasswordChangeRequiredFilterTest {
         assertEquals(0, invocations.get());
     }
 
+    @Test
+    void malformedAcceptLanguageFallsBackToDefaultLocale() throws Exception {
+        ServerWebExchange exchange = authenticatedExchange(
+                MockServerHttpRequest.get("/api/v1/purchasing/orders")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en;q=abc")
+                        .build(),
+                true);
+
+        filter.filter(exchange, chain).block();
+
+        assertEquals(HttpStatus.FORBIDDEN, exchange.getResponse().getStatusCode());
+        assertEquals("Password change required before continuing",
+                responseBody(exchange).get("message").asText());
+        assertEquals(0, invocations.get());
+    }
+
     private ServerWebExchange authenticatedExchange(
             MockServerHttpRequest request,
             boolean mustChangePassword) {
@@ -163,8 +238,12 @@ class PasswordChangeRequiredFilterTest {
             MockServerHttpRequest request,
             Jwt jwt,
             List<GrantedAuthority> authorities) {
-        JwtAuthenticationToken auth = new JwtAuthenticationToken(jwt, authorities);
+        return exchangeWithPrincipal(request, new JwtAuthenticationToken(jwt, authorities));
+    }
 
+    private ServerWebExchange exchangeWithPrincipal(
+            MockServerHttpRequest request,
+            Authentication auth) {
         return MockServerWebExchange.from(request)
                 .mutate().principal(Mono.just(auth)).build();
     }
