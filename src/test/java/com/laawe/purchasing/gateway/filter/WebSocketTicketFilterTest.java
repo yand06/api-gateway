@@ -89,4 +89,19 @@ class WebSocketTicketFilterTest {
 
         verify(chain).filter(exchange);
     }
+
+    @Test
+    void downstreamFilterErrorPropagatesWithout503() {
+        when(redisTemplate.hasKey(WebSocketTicketConstants.TICKET_KEY_PREFIX + "good-ticket"))
+                .thenReturn(Mono.just(true));
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/ws/notifications?ticket=good-ticket").build());
+        when(chain.filter(exchange)).thenReturn(Mono.error(new IllegalStateException("downstream boom")));
+
+        StepVerifier.create(gatewayFilter.filter(exchange, chain))
+                .expectError(IllegalStateException.class)
+                .verify();
+
+        assertEquals(null, exchange.getResponse().getStatusCode());
+    }
 }
