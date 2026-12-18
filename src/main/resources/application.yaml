@@ -86,6 +86,8 @@ spring:
               uri: ${NOTIFICATION_WS_URI:ws://localhost:8084}
               predicates:
                 - Path=/ws/notifications
+              filters:
+                - name: WebSocketTicketFilter
 
             - id: auth-api-docs
               uri: ${AUTH_SERVICE_URI:http://localhost:8081}
